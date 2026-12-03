@@ -818,7 +818,7 @@
                         <div class="fw-semibold text-dark text-truncate" style="max-width: 165px;">${escapeHtml(vh.studentFullName || 'Sinh viên')}</div>
                         <div class="small text-muted">${escapeHtml(vh.studentCode || '')}</div>
                     </td>
-                    <td class="text-nowrap">${vh.vehicleType === 'MOTORBIKE' || vh.vehicleType === 'XE_MAY' ? 'Xe máy' : (vh.vehicleType === 'ELECTRIC_BIKE' || vh.vehicleType === 'XE_DAP_DIEN' ? 'Xe đạp điện' : (vh.vehicleType === 'BICYCLE' ? 'Xe đạp' : escapeHtml(vh.vehicleType || 'Xe máy')))}</td>
+                    <td class="text-nowrap">${vh.vehicleType === 'MOTORBIKE' || vh.vehicleType === 'XE_MAY' ? 'Xe máy' : (vh.vehicleType === 'ELECTRIC_BICYCLE' || vh.vehicleType === 'ELECTRIC_BIKE' || vh.vehicleType === 'XE_DAP_DIEN' ? 'Xe đạp điện' : (vh.vehicleType === 'BICYCLE' || vh.vehicleType === 'XE_DAP' ? 'Xe đạp' : escapeHtml(vh.vehicleType || 'Xe máy')))}</td>
                     <td class="text-truncate" style="max-width: 135px;">${escapeHtml(vh.brandModel || 'Cá nhân')}</td>
                     <td class="fw-semibold text-success text-nowrap">${formatCurrency(vh.monthlyFee || 0)}</td>
                     <td class="text-nowrap small">${formatDate(vh.registrationDate)}</td>

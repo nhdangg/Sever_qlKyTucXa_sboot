@@ -49,6 +49,7 @@ public class SystemSetting_Service {
     public void initSettingsCache() {
         try {
             List<SystemSetting> tat_ca_cai_dat = settingRepository.findAll();
+            settingCache.clear();
             for (SystemSetting cai_dat : tat_ca_cai_dat) {
                 if (cai_dat.getSettingKey() != null && cai_dat.getSettingValue() != null) {
                     settingCache.put(cai_dat.getSettingKey().toUpperCase(), cai_dat.getSettingValue());

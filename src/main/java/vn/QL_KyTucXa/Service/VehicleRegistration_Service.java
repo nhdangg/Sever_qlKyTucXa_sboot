@@ -69,7 +69,7 @@ public class VehicleRegistration_Service {
         String upper = type.trim().toUpperCase();
         return switch (upper) {
             case "MOTORBIKE", "XE_MAY" -> "MOTORBIKE";
-            case "ELECTRIC_BICYCLE", "XE_DAP_DIEN" -> "ELECTRIC_BICYCLE";
+            case "ELECTRIC_BICYCLE", "ELECTRIC_BIKE", "XE_DAP_DIEN" -> "ELECTRIC_BICYCLE";
             case "BICYCLE", "XE_DAP" -> "BICYCLE";
             default -> throw new AppException(ErrorCode.OPERATION_FAILED,
                     "Loại xe không hợp lệ. Hệ thống chỉ hỗ trợ: MOTORBIKE (Xe máy), ELECTRIC_BICYCLE (Xe đạp điện), BICYCLE (Xe đạp)");

@@ -134,13 +134,31 @@
                 <form id="settingForm">
                     <div class="form-section-title"><i class="bi bi-key me-1"></i> I. KHÓA CẤU HÌNH & THIẾT LẬP</div>
                     <div class="form-section-box">
+                        <div class="mb-2" id="settingPresetContainer">
+                            <label class="form-label small fw-semibold">Chọn nhanh tham số hệ thống (Khuyên dùng)</label>
+                            <select id="settingKeyPreset" class="form-select form-select-sm" onchange="applySettingPreset()">
+                                <option value="">-- Chọn mẫu tham số có hiệu lực trong hệ thống --</option>
+                                <option value="PARKING_FEE_MOTORBIKE" data-val="100000" data-desc="Phí gửi xe máy hàng tháng (VNĐ)">PARKING_FEE_MOTORBIKE — Phí gửi xe máy/tháng (Mặc định: 100.000 đ)</option>
+                                <option value="PARKING_FEE_ELECTRIC_BICYCLE" data-val="70000" data-desc="Phí gửi xe đạp điện hàng tháng (VNĐ)">PARKING_FEE_ELECTRIC_BICYCLE — Phí gửi xe đạp điện/tháng (Mặc định: 70.000 đ)</option>
+                                <option value="PARKING_FEE_BICYCLE" data-val="30000" data-desc="Phí gửi xe đạp hàng tháng (VNĐ)">PARKING_FEE_BICYCLE — Phí gửi xe đạp/tháng (Mặc định: 30.000 đ)</option>
+                                <option value="MAX_VEHICLES_PER_STUDENT" data-val="1" data-desc="Số phương tiện tối đa mỗi sinh viên được đăng ký">MAX_VEHICLES_PER_STUDENT — Số xe tối đa/SV (Mặc định: 1)</option>
+                                <option value="INVOICE_PAYMENT_DEADLINE_DAYS" data-val="10" data-desc="Số ngày hạn thanh toán kể từ ngày phát hành hóa đơn">INVOICE_PAYMENT_DEADLINE_DAYS — Hạn đóng hóa đơn (Mặc định: 10 ngày)</option>
+                                <option value="LATE_PAYMENT_FINE_PERCENT" data-val="5.0" data-desc="Tỷ lệ % phạt trễ hạn trên số tiền hóa đơn chưa thanh toán">LATE_PAYMENT_FINE_PERCENT — % Phạt trễ hạn (Mặc định: 5%)</option>
+                                <option value="CONTRACT_DEFAULT_DEPOSIT" data-val="200000" data-desc="Tiền đặt cọc thế chân mặc định khi lập hợp đồng (VNĐ)">CONTRACT_DEFAULT_DEPOSIT — Tiền cọc hợp đồng mặc định</option>
+                                <option value="MAX_VISIT_HOUR" data-val="21:30" data-desc="Giờ giới nghiêm tối đa tiếp khách thăm KTX (HH:mm)">MAX_VISIT_HOUR — Giờ giới nghiêm khách thăm (Mặc định: 21:30)</option>
+                                <option value="MAX_CONCURRENT_VISITORS_PER_STUDENT" data-val="2" data-desc="Số khách thăm tối đa cùng lúc của 1 sinh viên">MAX_CONCURRENT_VISITORS_PER_STUDENT — Số khách tối đa/SV (Mặc định: 2)</option>
+                                <option value="MAX_CONCURRENT_VISITORS_PER_ROOM" data-val="4" data-desc="Số khách thăm tối đa cùng lúc trong 1 phòng">MAX_CONCURRENT_VISITORS_PER_ROOM — Số khách tối đa/phòng (Mặc định: 4)</option>
+                                <option value="VIOLATION_PENALTY_THRESHOLD" data-val="10" data-desc="Ngưỡng tổng điểm trừ vi phạm để phát cảnh báo kỷ luật">VIOLATION_PENALTY_THRESHOLD — Ngưỡng điểm cảnh báo kỷ luật (Mặc định: 10)</option>
+                                <option value="CURFEW_TIME" data-val="23:00" data-desc="Giờ đóng cổng ký túc xá hàng ngày (HH:mm)">CURFEW_TIME — Giờ đóng cổng KTX hiển thị ở Nội quy (Mặc định: 23:00)</option>
+                            </select>
+                        </div>
                         <div class="mb-2">
                             <label class="form-label small fw-semibold">Mã khóa cấu hình (Setting Key) <span class="text-danger">*</span></label>
-                            <input type="text" id="settingKeyInput" class="form-control form-control-sm" placeholder="VD: CURFEW_TIME" required>
+                            <input type="text" id="settingKeyInput" class="form-control form-control-sm" placeholder="VD: PARKING_FEE_MOTORBIKE" required>
                         </div>
                         <div>
                             <label class="form-label small fw-semibold">Giá trị thiết lập (Value) <span class="text-danger">*</span></label>
-                            <input type="text" id="settingValueInput" class="form-control form-control-sm" placeholder="VD: 23:00" required>
+                            <input type="text" id="settingValueInput" class="form-control form-control-sm" placeholder="VD: 100000 hoặc 21:30" required>
                         </div>
                     </div>
 
@@ -255,13 +273,30 @@
         }
     }
 
+    function applySettingPreset() {
+        const select = document.getElementById('settingKeyPreset');
+        if (!select || !select.value) return;
+        const opt = select.options[select.selectedIndex];
+        document.getElementById('settingKeyInput').value = select.value;
+        document.getElementById('settingValueInput').value = opt.getAttribute('data-val') || '';
+        document.getElementById('settingDescInput').value = opt.getAttribute('data-desc') || '';
+    }
+
     function openSettingModal(s) {
+        const keyInput = document.getElementById('settingKeyInput');
+        const presetContainer = document.getElementById('settingPresetContainer');
+        const presetSelect = document.getElementById('settingKeyPreset');
         if (s) {
-            document.getElementById('settingKeyInput').value = s.settingKey;
+            keyInput.value = s.settingKey;
+            keyInput.readOnly = true;
+            if (presetContainer) presetContainer.classList.add('d-none');
             document.getElementById('settingValueInput').value = s.settingValue;
             document.getElementById('settingDescInput').value = s.description || '';
         } else {
-            document.getElementById('settingKeyInput').value = '';
+            keyInput.value = '';
+            keyInput.readOnly = false;
+            if (presetContainer) presetContainer.classList.remove('d-none');
+            if (presetSelect) presetSelect.value = '';
             document.getElementById('settingValueInput').value = '';
             document.getElementById('settingDescInput').value = '';
         }
