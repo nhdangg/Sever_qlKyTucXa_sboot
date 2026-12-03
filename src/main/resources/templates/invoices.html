@@ -1058,6 +1058,30 @@
             utilitySplitModal = new bootstrap.Modal(document.getElementById('utilitySplitModal'));
             batchInvoiceModal = new bootstrap.Modal(document.getElementById('batchInvoiceModal'));
 
+            // Đảm bảo khi mở modal chồng lên modal khác (VD: bấm "Sửa chỉ số" từ trong modal Chi tiết điện nước),
+            // form chỉnh sửa luôn hiển thị nổi lên trên cùng và giữ scroll mượt cho modal bên dưới khi đóng
+            document.addEventListener('show.bs.modal', (event) => {
+                const modalEl = event.target;
+                const openModals = Array.from(document.querySelectorAll('.modal.show')).filter(m => m !== modalEl);
+                const maxZ = openModals.reduce((max, m) => Math.max(max, parseInt(window.getComputedStyle(m).zIndex, 10) || 1055), 1055);
+                const nextZ = openModals.length > 0 ? maxZ + 10 : 1055;
+                modalEl.style.zIndex = nextZ;
+                setTimeout(() => {
+                    const backdrops = document.querySelectorAll('.modal-backdrop:not(.modal-stack)');
+                    backdrops.forEach(bd => {
+                        bd.style.zIndex = nextZ - 1;
+                        bd.classList.add('modal-stack');
+                    });
+                }, 0);
+            });
+
+            document.addEventListener('hidden.bs.modal', (event) => {
+                event.target.style.zIndex = '';
+                if (document.querySelectorAll('.modal.show').length > 0) {
+                    document.body.classList.add('modal-open');
+                }
+            });
+
             const impModalEl = document.getElementById('importReadingsModal');
             if (impModalEl) importReadingsModal = new bootstrap.Modal(impModalEl);
             setupReadingExcelDropZone();
@@ -1727,6 +1751,15 @@
                     loadReadings(1),
                     loadInvoices(1)
                 ]);
+                // Nếu đang mở modal Chi tiết phân bổ Điện/Nước hoặc form Lập hóa đơn bên dưới thì tự động làm mới dữ liệu
+                const splitModalEl = document.getElementById('utilitySplitModal');
+                if (splitModalEl && splitModalEl.classList.contains('show')) {
+                    await openRoomUtilityDetailModal(roomId, rawMonth);
+                }
+                const invModalEl = document.getElementById('invoiceModal');
+                if (invModalEl && invModalEl.classList.contains('show')) {
+                    autoFillRoomUtilityCost();
+                }
                 showToastSuccess('Đã lưu chỉ số Điện & Nước và tự động lập Hóa đơn (Tiền phòng + Điện nước + Dịch vụ) cho từng sinh viên trong phòng!');
             } catch (e) {
                 showToastError(e.message);
@@ -2063,6 +2096,10 @@
         }
 
         async function createInvoiceFromRoomReading(roomId, readingMonth, utilityCost) {
+            const splitModalEl = document.getElementById('utilitySplitModal');
+            if (splitModalEl && splitModalEl.classList.contains('show') && utilitySplitModal) {
+                utilitySplitModal.hide();
+            }
             const ym = readingMonth ? String(readingMonth).slice(0, 7) : new Date().toISOString().slice(0, 7);
             const monthParam = `${ym}-01`;
             try {
@@ -2744,7 +2781,10 @@
             if (titleEl) {
                 titleEl.innerHTML = '<i class="bi bi-pie-chart-fill text-info me-2"></i>Chi tiết Điện, Nước & Phân bổ theo Phòng';
             }
-            utilitySplitModal.show();
+            const splitModalEl = document.getElementById('utilitySplitModal');
+            if (splitModalEl && !splitModalEl.classList.contains('show')) {
+                utilitySplitModal.show();
+            }
             bodyEl.innerHTML = '<div class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm text-info me-2"></div>Đang tải chi tiết điện nước và phân bổ sinh viên...</div>';
 
             const safeEscape = (window.escapeHtml || (s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))));
