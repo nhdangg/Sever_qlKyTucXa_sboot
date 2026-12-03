@@ -148,12 +148,19 @@ class Role_ServiceTest {
     @Test
     @DisplayName("Lấy danh sách tất cả vai trò trong hệ thống")
     void getAll_success() {
+        Role_Response adminRes = Role_Response.builder().roleId("role-admin").roleCode("ADMIN").roleName("Quản trị viên").build();
+        Role_Response studentRes = Role_Response.builder().roleId("role-student").roleCode("STUDENT").roleName("Sinh viên").build();
+
         when(roleRepository.findAll()).thenReturn(List.of(customRole, adminRole, studentRole));
-        when(roleMapper.toResponseList(anyList())).thenReturn(List.of(response));
+        when(roleMapper.toResponse(customRole)).thenReturn(response);
+        when(roleMapper.toResponse(adminRole)).thenReturn(adminRes);
+        when(roleMapper.toResponse(studentRole)).thenReturn(studentRes);
+        when(rolePermissionRepository.findPermissionCodesByRoleId(anyString())).thenReturn(List.of("ROOM_VIEW"));
 
         List<Role_Response> result = roleService.getAll();
 
-        assertThat(result).hasSize(1);
+        assertThat(result).hasSize(3);
+        assertThat(result.get(0).getPermissions()).containsExactly("ROOM_VIEW");
         verify(roleRepository).findAll();
     }
 

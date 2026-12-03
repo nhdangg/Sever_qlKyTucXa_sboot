@@ -117,14 +117,12 @@ class Notification_ServiceTest {
         when(notificationMapper.toEntity(request)).thenReturn(notification);
         when(notificationRepository.save(any(Notification.class))).thenReturn(notification);
         when(notificationMapper.toResponse(notification)).thenReturn(response);
-        when(userRepository.findByStatus("ACTIVE")).thenReturn(List.of(adminUser, studentUser));
-        when(notificationRecipientRepository.findByNotification_NotificationId("notif-01"))
-                .thenReturn(List.of());
+        when(notificationRecipientRepository.insertRecipientsForAll("notif-01")).thenReturn(2);
 
         Notification_Response result = notificationService.create(request);
 
         assertThat(result).isNotNull();
-        verify(notificationRecipientRepository).saveAll(any());
+        verify(notificationRecipientRepository).insertRecipientsForAll("notif-01");
     }
 
     @Test
@@ -190,13 +188,13 @@ class Notification_ServiceTest {
         when(notificationRepository.save(any(Notification.class))).thenReturn(notification);
         when(notificationMapper.toResponse(notification)).thenReturn(response);
         when(contractRepository.findActiveContractsWithStudentAndUserByRoomId("room-01")).thenReturn(List.of(contract));
-        when(notificationRecipientRepository.findByNotification_NotificationId("notif-01"))
-                .thenReturn(List.of());
+        when(notificationRecipientRepository.insertRecipientsForUserIds(eq("notif-01"), any())).thenReturn(1);
 
         Notification_Response result = notificationService.create(request);
 
         assertThat(result).isNotNull();
-        verify(notificationRecipientRepository).saveAll(argThat(list -> ((List<?>) list).size() == 1));
+        verify(notificationRecipientRepository).insertRecipientsForUserIds(
+                eq("notif-01"), argThat(ids -> ids.size() == 1 && ids.contains("user-student")));
     }
 
     @Test
@@ -206,16 +204,14 @@ class Notification_ServiceTest {
         when(notificationRepository.findById("notif-01")).thenReturn(Optional.of(notification));
         when(notificationRepository.save(any(Notification.class))).thenReturn(notification);
         when(notificationMapper.toResponse(notification)).thenReturn(response);
-        when(userRepository.findByStatus("ACTIVE")).thenReturn(List.of(adminUser, studentUser));
-        when(notificationRecipientRepository.findByNotification_NotificationId("notif-01"))
-                .thenReturn(List.of());
+        when(notificationRecipientRepository.insertRecipientsForAll("notif-01")).thenReturn(2);
 
         Notification_Response result = notificationService.publish("notif-01");
 
         assertThat(result).isNotNull();
         assertThat(notification.getIsPublished()).isTrue();
         assertThat(notification.getPublishedAt()).isNotNull();
-        verify(notificationRecipientRepository).saveAll(any());
+        verify(notificationRecipientRepository).insertRecipientsForAll("notif-01");
     }
 
     @Test
@@ -263,14 +259,12 @@ class Notification_ServiceTest {
     @Test
     @DisplayName("Xóa thông báo thành công và xóa sạch người nhận liên quan trước đó")
     void delete_success_deletesRecipientsFirst() {
-        NotificationRecipient recipient = NotificationRecipient.builder().recipientId("rec-01").build();
         when(notificationRepository.findById("notif-01")).thenReturn(Optional.of(notification));
-        when(notificationRecipientRepository.findByNotification_NotificationId("notif-01"))
-                .thenReturn(List.of(recipient));
+        when(notificationRecipientRepository.deleteRecipientsByNotificationId("notif-01")).thenReturn(1);
 
         notificationService.delete("notif-01");
 
-        verify(notificationRecipientRepository).deleteAll(List.of(recipient));
+        verify(notificationRecipientRepository).deleteRecipientsByNotificationId("notif-01");
         verify(notificationRepository).delete(notification);
     }
 
