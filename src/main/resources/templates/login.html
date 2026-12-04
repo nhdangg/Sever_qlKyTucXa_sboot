@@ -367,6 +367,59 @@
         </div>
     </div>
 
+    <!-- Modal Khôi phục Mật khẩu Admin qua Telegram OTP -->
+    <div class="modal fade" id="adminForgotPasswordModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-3">
+                <div class="modal-header border-bottom">
+                    <h6 class="modal-title fw-bold text-primary">
+                        <i class="bi bi-telegram me-2"></i>Khôi phục Mật khẩu Admin qua Telegram
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div id="adminForgotStep1">
+                        <p class="small text-muted mb-3">
+                            Nhập tên đăng nhập Quản trị viên (<code>ADMIN</code>). Hệ thống sẽ gửi mã OTP 6 số có hiệu lực <b>5 phút</b> về Telegram đã liên kết để đặt lại mật khẩu và mở khóa tài khoản.
+                        </p>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small text-secondary">Tên đăng nhập Admin</label>
+                            <input type="text" id="adminForgotUsername" class="form-control" placeholder="VD: admin" value="admin">
+                        </div>
+                        <button type="button" id="btnSendAdminOtp" class="btn btn-primary w-100 fw-semibold" onclick="requestAdminForgotOtp()">
+                            <i class="bi bi-send me-1"></i> Gửi mã OTP về Telegram
+                        </button>
+                    </div>
+
+                    <div id="adminForgotStep2" class="d-none">
+                        <div class="alert alert-info py-2 px-3 small mb-3" id="adminForgotOtpNotice">
+                            Đã gửi mã OTP 6 số về Telegram. Vui lòng kiểm tra tin nhắn.
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold small text-secondary">Mã OTP (6 chữ số)</label>
+                            <input type="text" id="adminForgotOtpCode" class="form-control text-center fw-bold letter-spacing-1"
+                                maxlength="6" placeholder="000000">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold small text-secondary">Mật khẩu mới (tối thiểu 6 ký tự)</label>
+                            <input type="password" id="adminForgotNewPassword" class="form-control" placeholder="••••••••">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small text-secondary">Xác nhận mật khẩu mới</label>
+                            <input type="password" id="adminForgotConfirmPassword" class="form-control" placeholder="••••••••">
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-secondary btn-sm px-3" onclick="backToAdminForgotStep1()">Gửi lại</button>
+                            <button type="button" id="btnResetAdminPwd" class="btn btn-success flex-grow-1 fw-semibold" onclick="submitAdminForgotReset()">
+                                <i class="bi bi-check2-circle me-1"></i> Đặt lại mật khẩu & Mở khóa
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ========================================== -->
     <!-- 7. SCRIPTS & LOGIC -->
     <!-- ========================================== -->
@@ -377,10 +430,13 @@
         let pollingInterval = null;
         let currentVerificationId = null;
         let modal2FA = null;
+        let modalAdminForgot = null;
+        let currentResetId = null;
 
         document.addEventListener('DOMContentLoaded', () => {
             Auth.clear();
             modal2FA = new bootstrap.Modal(document.getElementById('telegram2faModal'));
+            modalAdminForgot = new bootstrap.Modal(document.getElementById('adminForgotPasswordModal'));
         });
 
         // Toggle Ẩn / Hiện mật khẩu
@@ -407,11 +463,19 @@
                 html: `
                     <div class="text-start small text-secondary">
                         <p class="mb-2">• <b>Sinh viên:</b> Vui lòng mang thẻ sinh viên tới Văn phòng Ban Quản lý Ký túc xá hoặc liên hệ Hotline <b>024.3869.2222</b> để được cấp lại mật khẩu.</p>
-                        <p class="mb-0">• <b>Cán bộ / Nhân viên:</b> Liên hệ Quản trị viên hệ thống để đặt lại thông tin truy cập.</p>
+                        <p class="mb-2">• <b>Cán bộ / Nhân viên:</b> Liên hệ Quản trị viên hệ thống để đặt lại thông tin truy cập.</p>
+                        <p class="mb-0">• <b>Quản trị viên (Admin):</b> Có thể khôi phục mật khẩu bằng mã OTP gửi qua <b>Telegram Bot</b> đã liên kết.</p>
                     </div>
                 `,
                 confirmButtonText: 'Đã hiểu',
-                confirmButtonColor: '#003366'
+                confirmButtonColor: '#003366',
+                showDenyButton: true,
+                denyButtonText: '<i class="bi bi-telegram me-1"></i>Admin khôi phục qua Telegram',
+                denyButtonColor: '#0d6efd'
+            }).then((result) => {
+                if (result.isDenied) {
+                    openAdminForgotModal();
+                }
             });
         }
 
@@ -574,6 +638,101 @@
                 }
             } catch (err) {
                 showToastError(err.message || 'Mã xác thực dự phòng không hợp lệ!');
+            }
+        }
+
+        function openAdminForgotModal() {
+            currentResetId = null;
+            const loginUsername = document.getElementById('username')?.value?.trim();
+            if (loginUsername) {
+                document.getElementById('adminForgotUsername').value = loginUsername;
+            }
+            document.getElementById('adminForgotOtpCode').value = '';
+            document.getElementById('adminForgotNewPassword').value = '';
+            document.getElementById('adminForgotConfirmPassword').value = '';
+            document.getElementById('adminForgotStep1').classList.remove('d-none');
+            document.getElementById('adminForgotStep2').classList.add('d-none');
+            modalAdminForgot.show();
+        }
+
+        function backToAdminForgotStep1() {
+            currentResetId = null;
+            document.getElementById('adminForgotStep2').classList.add('d-none');
+            document.getElementById('adminForgotStep1').classList.remove('d-none');
+        }
+
+        async function requestAdminForgotOtp() {
+            const username = document.getElementById('adminForgotUsername')?.value?.trim() || '';
+            if (!username) {
+                showToastError('Vui lòng nhập tên đăng nhập Admin!');
+                return;
+            }
+            const btn = document.getElementById('btnSendAdminOtp');
+            btn.disabled = true;
+            try {
+                const res = await apiFetch('/auth/admin-forgot-password/request-otp', {
+                    method: 'POST',
+                    body: JSON.stringify({ username })
+                });
+                const info = res.result || {};
+                currentResetId = info.resetId;
+                document.getElementById('adminForgotOtpNotice').innerHTML =
+                    `Đã gửi mã OTP 6 số tới Telegram (<b>${info.maskedChatId || '****'}</b>). Mã có hiệu lực trong <b>5 phút</b>.`;
+                document.getElementById('adminForgotStep1').classList.add('d-none');
+                document.getElementById('adminForgotStep2').classList.remove('d-none');
+                showToastSuccess('Đã gửi mã OTP về Telegram!');
+            } catch (err) {
+                showToastError(err.message || 'Không thể gửi mã OTP!');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function submitAdminForgotReset() {
+            const otpCode = document.getElementById('adminForgotOtpCode')?.value?.trim() || '';
+            const newPassword = document.getElementById('adminForgotNewPassword')?.value || '';
+            const confirmPassword = document.getElementById('adminForgotConfirmPassword')?.value || '';
+
+            if (!currentResetId) {
+                showToastError('Phiên khôi phục không hợp lệ, vui lòng gửi lại OTP!');
+                return;
+            }
+            if (!otpCode) {
+                showToastError('Vui lòng nhập mã OTP!');
+                return;
+            }
+            if (newPassword.length < 6) {
+                showToastError('Mật khẩu mới phải có tối thiểu 6 ký tự!');
+                return;
+            }
+            if (newPassword !== confirmPassword) {
+                showToastError('Mật khẩu xác nhận không khớp!');
+                return;
+            }
+
+            const btn = document.getElementById('btnResetAdminPwd');
+            btn.disabled = true;
+            try {
+                const res = await apiFetch('/auth/admin-forgot-password/reset', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        resetId: currentResetId,
+                        otpCode,
+                        newPassword,
+                        confirmPassword
+                    })
+                });
+                modalAdminForgot.hide();
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Đặt lại mật khẩu thành công!',
+                    text: res.result || 'Tài khoản Admin đã được mở khóa. Bạn có thể đăng nhập bằng mật khẩu mới.',
+                    confirmButtonColor: '#003366'
+                });
+            } catch (err) {
+                showToastError(err.message || 'Đặt lại mật khẩu thất bại!');
+            } finally {
+                btn.disabled = false;
             }
         }
     </script>
